@@ -11,8 +11,9 @@ cinco unidades del temario:
 
 La interfaz no contiene lógica difusa propia: delega los cálculos en los
 módulos ``data_manager``, ``fuzzy_logic`` y ``fuzzy_clustering``. La sección
-de reportes utiliza ``report_generator`` y ``pptx_generator`` para producir
-documentos descargables sin modificar la base de datos.
+de reportes utiliza ``report_generator``, ``pptx_generator`` y
+``didactic_report`` para producir documentos descargables sin modificar la
+base de datos.
 """
 
 import io
@@ -607,6 +608,7 @@ def _init_state():
     st.session_state.setdefault("fpc_fig", None)
     st.session_state.setdefault("load_error", None)
     st.session_state.setdefault("reporte_pdf_bytes", None)
+    st.session_state.setdefault("reporte_didactico_bytes", None)
     st.session_state.setdefault("presentacion_pptx_bytes", None)
     st.session_state.setdefault("presentacion_pdf_bytes", None)
 
@@ -669,6 +671,7 @@ def _clear_reportes():
     """Elimina los documentos generados cuando cambia el dataset."""
     for key in (
         "reporte_pdf_bytes",
+        "reporte_didactico_bytes",
         "presentacion_pptx_bytes",
         "presentacion_pdf_bytes",
     ):
@@ -2327,6 +2330,7 @@ def _generar_documento(tipo, df):
     """Genera un reporte o presentación y guarda los bytes en la sesión."""
     # Importación diferida: la app no paga el costo de ReportLab ni pptx
     # hasta que la persona entra a la sección de reportes.
+    from engine import didactic_report as dr
     from engine import pptx_generator as pg
     from engine import report_generator as rg
 
@@ -2336,6 +2340,12 @@ def _generar_documento(tipo, df):
             "mensaje": "Componiendo el reporte académico de 25 páginas...",
             "destino": "reporte_pdf_bytes",
             "exito": "Reporte PDF generado correctamente.",
+        },
+        "reporte_didactico": {
+            "funcion": dr.generate_didactic_pdf,
+            "mensaje": "Preparando el reporte didáctico para la cafetería...",
+            "destino": "reporte_didactico_bytes",
+            "exito": "Reporte didáctico generado correctamente.",
         },
         "presentacion_pptx": {
             "funcion": pg.generate_presentation,
@@ -2376,8 +2386,9 @@ def _render_reportes(df):
     )
     st.write(
         "Descarga el reporte académico de 25 páginas, la presentación de "
-        "18 diapositivas o su versión PDF. La generación usa una copia de "
-        "los datos: no modifica Supabase ni el respaldo local."
+        "18 diapositivas, su versión PDF o el reporte didáctico para dueños "
+        "de cafetería. La generación usa una copia de los datos: no modifica "
+        "Supabase ni el respaldo local."
     )
 
     with st.container(key="reportes_grid"):
@@ -2479,6 +2490,45 @@ def _render_reportes(df):
                     st.caption(
                         f"Listo · {len(slides_bytes) / (1024 * 1024):.2f} MB"
                     )
+
+    with st.container(border=True):
+        col_texto, col_accion = st.columns([1.7, 1], gap="large")
+
+        with col_texto:
+            st.markdown("#### 🎓 Reporte de Análisis (Didáctico)")
+            st.caption(
+                "16 páginas en lenguaje de negocio, pensadas para dueños y "
+                "gerentes de cafetería."
+            )
+            st.markdown(
+                "- Explica cada gráfica y qué decisión permite tomar.\n"
+                "- Incluye fichas de membresías, reglas, Mamdani vs. Sugeno, "
+                "clústeres FCM y curva FPC.\n"
+                "- Cierra con un plan de acción priorizado y un checklist de "
+                "30 días."
+            )
+
+        with col_accion:
+            if st.button(
+                "🎓 Generar Reporte de Análisis (Didáctico)",
+                key="reporte_didactico_generar",
+                type="primary",
+                width="stretch",
+                disabled=not has_data,
+            ):
+                _generar_documento("reporte_didactico", df)
+            didactico_bytes = st.session_state.get("reporte_didactico_bytes")
+            st.download_button(
+                "⬇️ Descargar reporte didáctico",
+                data=didactico_bytes or b"",
+                file_name="Reporte_Analisis_Propinas.pdf",
+                mime="application/pdf",
+                key="reporte_didactico_descargar",
+                width="stretch",
+                disabled=not bool(didactico_bytes),
+            )
+            if didactico_bytes:
+                st.caption(f"Listo · {len(didactico_bytes) / 1024:.0f} KB")
 
     st.info(
         "La primera generación puede tardar unos segundos porque recalcula "
