@@ -608,6 +608,7 @@ def _init_state():
     st.session_state.setdefault("fpc_fig", None)
     st.session_state.setdefault("load_error", None)
     st.session_state.setdefault("reporte_pdf_bytes", None)
+    st.session_state.setdefault("reporte_seminario_bytes", None)
     st.session_state.setdefault("reporte_didactico_bytes", None)
     st.session_state.setdefault("presentacion_pptx_bytes", None)
     st.session_state.setdefault("presentacion_pdf_bytes", None)
@@ -671,6 +672,7 @@ def _clear_reportes():
     """Elimina los documentos generados cuando cambia el dataset."""
     for key in (
         "reporte_pdf_bytes",
+        "reporte_seminario_bytes",
         "reporte_didactico_bytes",
         "presentacion_pptx_bytes",
         "presentacion_pdf_bytes",
@@ -2333,6 +2335,7 @@ def _generar_documento(tipo, df):
     from engine import didactic_report as dr
     from engine import pptx_generator as pg
     from engine import report_generator as rg
+    from engine import seminario_report as sr
 
     configuracion = {
         "reporte_pdf": {
@@ -2340,6 +2343,12 @@ def _generar_documento(tipo, df):
             "mensaje": "Componiendo el reporte académico de 25 páginas...",
             "destino": "reporte_pdf_bytes",
             "exito": "Reporte PDF generado correctamente.",
+        },
+        "reporte_seminario": {
+            "funcion": sr.generate_seminario_pdf,
+            "mensaje": "Componiendo el Reporte Final de Seminario I...",
+            "destino": "reporte_seminario_bytes",
+            "exito": "Reporte de Seminario I generado correctamente.",
         },
         "reporte_didactico": {
             "funcion": dr.generate_didactic_pdf,
@@ -2385,10 +2394,10 @@ def _render_reportes(df):
         "cargados en la sesión."
     )
     st.write(
-        "Descarga el reporte académico de 25 páginas, la presentación de "
-        "18 diapositivas, su versión PDF o el reporte didáctico para dueños "
-        "de cafetería. La generación usa una copia de los datos: no modifica "
-        "Supabase ni el respaldo local."
+        "Descarga el reporte académico de 25 páginas, el Reporte Final de "
+        "Seminario I, la presentación de 18 diapositivas, su versión PDF o "
+        "el reporte didáctico para dueños de cafetería. La generación usa "
+        "una copia de los datos: no modifica Supabase ni el respaldo local."
     )
 
     with st.container(key="reportes_grid"):
@@ -2529,6 +2538,47 @@ def _render_reportes(df):
             )
             if didactico_bytes:
                 st.caption(f"Listo · {len(didactico_bytes) / 1024:.0f} KB")
+
+    with st.container(border=True):
+        col_texto, col_accion = st.columns([1.7, 1], gap="large")
+
+        with col_texto:
+            st.markdown("#### 🎓 Reporte Final · Seminario I")
+            st.caption(
+                "Documento académico de posgrado con portada institucional, "
+                "índice, trece secciones y anexo de glosario."
+            )
+            st.markdown(
+                "- Cubre conjuntos y relaciones difusas, Mamdani Max-Min y "
+                "Max-Product, Sugeno TSK y Fuzzy C-Means.\n"
+                "- Incluye tablas de reglas, escenarios, comparativo de "
+                "motores, FPC y muestra de tickets.\n"
+                "- Cierra con conclusiones, recomendaciones y referencias APA."
+            )
+
+        with col_accion:
+            if st.button(
+                "🎓 Generar Reporte Final Seminario I",
+                key="reporte_seminario_generar",
+                type="primary",
+                width="stretch",
+                disabled=not has_data,
+            ):
+                _generar_documento("reporte_seminario", df)
+            seminario_bytes = st.session_state.get("reporte_seminario_bytes")
+            st.download_button(
+                "⬇️ Descargar reporte de Seminario I",
+                data=seminario_bytes or b"",
+                file_name="SisDifusos_Reporte_Seminario_I.pdf",
+                mime="application/pdf",
+                key="reporte_seminario_descargar",
+                width="stretch",
+                disabled=not bool(seminario_bytes),
+            )
+            if seminario_bytes:
+                st.caption(
+                    f"Listo · {len(seminario_bytes) / (1024 * 1024):.2f} MB"
+                )
 
     st.info(
         "La primera generación puede tardar unos segundos porque recalcula "
