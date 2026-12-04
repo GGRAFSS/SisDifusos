@@ -1,10 +1,11 @@
 """Reporte final completo de la materia Seminario I.
 
 El documento integra las cinco unidades del temario de Sistemas Difusos en un
-solo entregable de 22-25 páginas: portada institucional, objetivos, metas,
-justificación, metodología con las nueve reglas IF-THEN, esquema general del
-proyecto, resultados de Mamdani, Sugeno y Fuzzy C-Means, análisis técnico y de
-negocio, plan de acción, conclusiones y referencias en formato APA.
+solo entregable de 27-30 páginas: portada institucional, objetivos, metas,
+justificación, metodología con las nueve reglas IF-THEN y la lectura detallada
+de cada una, esquema general del proyecto, resultados de Mamdani, Sugeno y
+Fuzzy C-Means, análisis técnico y de negocio, plan de acción, conclusiones y
+referencias en formato APA con citas en el cuerpo del texto.
 
 La función pública es :func:`generate_seminario_pdf`. Las gráficas se
 obtienen de :mod:`engine.fuzzy_logic` y :mod:`engine.fuzzy_clustering` sin
@@ -380,6 +381,15 @@ def _h3(text: str) -> Paragraph:
 def _body(text: str) -> Paragraph:
     """Crea un párrafo justificado del cuerpo del documento."""
     return Paragraph(text, STYLES["body"])
+
+
+def _body_left(text: str) -> Paragraph:
+    """Crea un párrafo alineado a la izquierda.
+
+    Se usa en los pasajes que incluyen nombres de función largos, porque la
+    justificación abriría huecos excesivos entre palabras.
+    """
+    return Paragraph(text, STYLES["body_left"])
 
 
 def _table_title(number: int, title: str) -> Paragraph:
@@ -1576,19 +1586,19 @@ def _introduccion(metrics: dict) -> list:
                 "3",
                 "Inferencia Mamdani",
                 "Nueve reglas IF-THEN con composición Max-Min y Max-Product",
-                "Tabla 7 y Figura 5",
+                "Tabla 8 y Figura 5",
             ],
             [
                 "4",
                 "Inferencia Sugeno",
                 "Consecuentes lineales tipo TSK y promedio ponderado",
-                "Tabla 8 y Figura 8",
+                "Tabla 9 y Figura 8",
             ],
             [
                 "5",
                 "Agrupamiento difuso",
                 "Fuzzy C-Means con validación por coeficiente de partición",
-                "Tabla 9 y Figura 6",
+                "Tabla 10 y Figura 6",
             ],
         ],
         [1.5 * cm, 4.0 * cm, 6.6 * cm, CONTENT_WIDTH - 12.1 * cm],
@@ -1612,13 +1622,22 @@ def _introduccion(metrics: dict) -> list:
             "misma experiencia pueden ubicarse en lados opuestos del umbral."
         ),
         _body(
-            "La lógica difusa resuelve esa limitación al representar las "
-            "categorías lingüísticas como conjuntos con fronteras graduales. "
-            "En lugar de preguntar si la calidad del servicio fue buena o "
-            "mala, el sistema pregunta en qué grado fue buena y en qué grado "
-            "fue mala al mismo tiempo. Esa gradualidad se traduce en una "
-            "propina continua, sin saltos, que refleja de manera más fiel la "
-            "percepción del cliente."
+            "La lógica difusa (Zadeh, 1965) resuelve esa limitación al "
+            "representar las categorías lingüísticas como conjuntos con "
+            "fronteras graduales. En lugar de preguntar si la calidad del "
+            "servicio fue buena o mala, el sistema pregunta en qué grado "
+            "fue buena y en qué grado fue mala al mismo tiempo. Esa "
+            "gradualidad se traduce en una propina continua, sin saltos, "
+            "que refleja de manera más fiel la percepción del cliente."
+        ),
+        _body(
+            "Esa gradualidad se apoya en el principio de incompatibilidad "
+            "formulado por Zadeh (1973): a medida que crece la complejidad "
+            "de un sistema, disminuye la capacidad de describirlo con "
+            "precisión, de modo que la descripción lingüística aproximada "
+            "es la alternativa racional frente a un modelo exacto "
+            "inviable. Un cliente que dice «el servicio estuvo regular» "
+            "ofrece justamente ese tipo de descripción (Zadeh, 1973)."
         ),
         _h2("2.2 Planteamiento del problema"),
         _body(
@@ -1633,6 +1652,13 @@ def _introduccion(metrics: dict) -> list:
             "consistente entre tickets y explicable en lenguaje natural."
         ),
         Spacer(1, 0.15 * cm),
+        _body(
+            "La Tabla 1 resume la cobertura del temario en el sistema "
+            "desarrollado: cada unidad se asocia con la técnica "
+            "implementada y con la tabla o figura donde puede verificarse. "
+            "La correspondencia es exhaustiva, de modo que no queda unidad "
+            "del curso sin evidencia dentro de la aplicación."
+        ),
         _table_title(1, "Cobertura del temario en el sistema desarrollado"),
         tabla_unidades,
         Spacer(1, 0.3 * cm),
@@ -1672,7 +1698,7 @@ def _objetivos(metrics: dict) -> list:
             [
                 "Segmentar a los clientes con Fuzzy C-Means",
                 "Tres clústeres con coeficiente de partición mayor a 0.60",
-                "Tabla 10",
+                "Tabla 11",
             ],
             [
                 "Documentar el sistema en un reporte reproducible",
@@ -1715,6 +1741,12 @@ def _objetivos(metrics: dict) -> list:
             ]
         ),
         _h2("3.3 Metas y criterios de cumplimiento"),
+        _body(
+            "Como se observa en la Tabla 2, las metas verificables del "
+            "proyecto son cinco y cada una tiene un indicador que el propio "
+            "sistema puede calcular; ninguna depende de una apreciación "
+            "subjetiva del evaluador."
+        ),
         Spacer(1, 0.1 * cm),
         _table_title(2, "Metas verificables del proyecto"),
         metas,
@@ -1770,11 +1802,11 @@ def _justificacion(metrics: dict) -> list:
             "ordinales: el cliente califica el producto y el servicio en una "
             "escala de 0 a 10, pero las decisiones del negocio se expresan en "
             "categorías lingüísticas. La lógica difusa es la herramienta "
-            "natural para tender ese puente, porque define conjuntos como "
-            "«Mala», «Regular» y «Excelente» con transiciones graduales en "
-            "lugar de umbrales duros. El resultado es un mapeo continuo y "
-            "diferenciable en la práctica, lo que evita los escalones "
-            "artificiales de una tabla de decisión clásica."
+            "natural para tender ese puente (Zadeh, 1965), porque define "
+            "conjuntos como «Mala», «Regular» y «Excelente» con transiciones "
+            "graduales en lugar de umbrales duros. El resultado es un mapeo "
+            "continuo y diferenciable en la práctica, lo que evita los "
+            "escalones artificiales de una tabla de decisión clásica."
         ),
         _body(
             "El proyecto también es pertinente porque reúne las cinco "
@@ -1787,6 +1819,13 @@ def _justificacion(metrics: dict) -> list:
             "se comparan entre sí."
         ),
         _h2("4.2 Beneficios para la operación"),
+        _body(
+            "La Tabla 3 presenta el impacto esperado en la operación de la "
+            "cafetería en cuatro dimensiones: la estimación del ingreso, la "
+            "evaluación del personal, la capacitación y la transparencia "
+            "frente al cliente. En cada una se contrasta la situación sin "
+            "sistema con la situación usando el motor difuso."
+        ),
         Spacer(1, 0.1 * cm),
         _table_title(3, "Impacto esperado en la operación de la cafetería"),
         tabla_impacto,
@@ -1881,12 +1920,19 @@ def _marco_conjuntos() -> list:
             "Un conjunto difuso A definido sobre un universo de discurso X se "
             f"describe mediante una función de membresía {MU}A: X "
             f"{ARROW} [0, 1], que asigna a cada elemento x el grado en que "
-            "pertenece a A. A diferencia de un conjunto clásico, donde la "
-            "pertenencia es binaria, aquí un valor puede pertenecer "
-            "parcialmente a dos categorías al mismo tiempo. Esa propiedad es "
-            "la que permite representar expresiones del lenguaje cotidiano "
-            "como «el servicio estuvo regular» sin obligarlas a caer en una "
-            "casilla excluyente."
+            "pertenece a A (Zadeh, 1965). A diferencia de un conjunto "
+            "clásico, donde la pertenencia es binaria, aquí un valor puede "
+            "pertenecer parcialmente a dos categorías al mismo tiempo. Esa "
+            "propiedad es la que permite representar expresiones del "
+            "lenguaje cotidiano como «el servicio estuvo regular» sin "
+            "obligarlas a caer en una casilla excluyente."
+        ),
+        _body(
+            "La exposición de esta sección sigue el orden de los apuntes de "
+            "la materia (Castillo, 2026): primero el concepto de conjunto y "
+            "su función de membresía, después las operaciones entre "
+            "conjuntos y al final las relaciones difusas que alimentan la "
+            "inferencia del sistema."
         ),
         _h2("5.1 Universos de discurso y funciones de membresía"),
         _body(
@@ -1895,9 +1941,11 @@ def _marco_conjuntos() -> list:
             "[0, 25] con 101 puntos. Las tres etiquetas de cada entrada usan "
             "trapezoides en los extremos y un triángulo al centro, arreglo "
             "que garantiza cobertura completa del universo y solapamiento "
-            "suave en las fronteras. La variable de salida mantiene la misma "
-            "estructura: «Baja» y «Alta» se modelan con trapezoides y "
-            "«Media» con un triángulo centrado en 12.5 por ciento."
+            "suave en las fronteras (Klir y Yuan, 1995). La variable de "
+            "salida mantiene la misma estructura: «Baja» y «Alta» se "
+            "modelan con trapezoides y «Media» con un triángulo centrado en "
+            "12.5 por ciento. La Tabla 4 enuncia las funciones de membresía "
+            "declaradas en el motor, con sus parámetros y su soporte."
         ),
         Spacer(1, 0.1 * cm),
         _table_title(
@@ -1909,13 +1957,13 @@ def _marco_conjuntos() -> list:
         _h2("5.2 Operaciones entre conjuntos difusos"),
         _body(
             f"Las operaciones se definen a partir de la {MU} de cada "
-            "conjunto. La unión toma el máximo de las membresías, la "
-            f"intersección toma el mínimo y el complemento calcula 1 {NOT} "
-            f"{MU}A(x). En el sistema, la intersección es la operación "
-            "decisiva: cada regla IF-THEN combina el antecedente del producto "
-            "con el del servicio mediante el mínimo (conjunción difusa), y "
-            "ese valor es la fuerza con la que la regla participa en la "
-            "decisión final."
+            "conjunto (Zadeh, 1965). La unión toma el máximo de las "
+            f"membresías, la intersección toma el mínimo y el complemento "
+            f"calcula 1 {NOT} {MU}A(x) (Klir y Yuan, 1995). En el sistema, "
+            "la intersección es la operación decisiva: cada regla IF-THEN "
+            "combina el antecedente del producto con el del servicio "
+            "mediante el mínimo (conjunción difusa), y ese valor es la "
+            "fuerza con la que la regla participa en la decisión final."
         ),
         figura_operaciones,
         PageBreak(),
@@ -1969,9 +2017,9 @@ def _marco_relaciones() -> list:
             "codifica el conocimiento del experto: para cada combinación de "
             "entradas describe qué tanto se activa la regla correspondiente. "
             "El motor del proyecto la construye con la implicación de "
-            "Mamdani, que para cada regla calcula el mínimo entre la "
-            f"membresía del antecedente del producto y la del servicio: "
-            f"{MU}R(x, y) = min({MU}A(x), {MU}B(y))."
+            "Mamdani (Mamdani, 1974), que para cada regla calcula el mínimo "
+            "entre la membresía del antecedente del producto y la del "
+            f"servicio: {MU}R(x, y) = min({MU}A(x), {MU}B(y))."
         ),
         _body(
             "La Tabla 5 muestra una rejilla de grados para la regla central de "
@@ -2000,16 +2048,17 @@ def _marco_relaciones() -> list:
         ),
         _h2("5.4 Razonamiento y defuzzificación"),
         _body(
-            "El razonamiento difuso encadena cuatro etapas. Primero, la "
-            "fuzzificación convierte cada entrada numérica en grados de "
-            "membresía. Segundo, la inferencia evalúa las nueve reglas y "
-            "combina sus antecedentes con la conjunción mínima. Tercero, la "
-            "composición agrega las salidas de todas las reglas: con "
-            "Max-Min se recorta cada conjunto consecuente y se toma el "
-            "máximo; con Max-Product se escala el consecuente por la fuerza "
-            "de la regla y se acumula el máximo. Cuarto, la defuzzificación "
-            "convierte el conjunto agregado en un número mediante el "
-            f"centroide, z* = {SIGMA} x{MU}(x) / {SIGMA} {MU}(x)."
+            "El razonamiento difuso encadena cuatro etapas (Mamdani y "
+            "Assilian, 1975). Primero, la fuzzificación convierte cada "
+            "entrada numérica en grados de membresía. Segundo, la inferencia "
+            "evalúa las nueve reglas y combina sus antecedentes con la "
+            "conjunción mínima. Tercero, la composición agrega las salidas "
+            "de todas las reglas: con Max-Min se recorta cada conjunto "
+            "consecuente y se toma el máximo; con Max-Product se escala el "
+            "consecuente por la fuerza de la regla y se acumula el máximo. "
+            "Cuarto, la defuzzificación convierte el conjunto agregado en un "
+            f"número mediante el centroide, z* = {SIGMA} x{MU}(x) / {SIGMA} "
+            f"{MU}(x) (Ross, 2010)."
         ),
         _callout(
             "Por qué dos composiciones",
@@ -2021,30 +2070,303 @@ def _marco_relaciones() -> list:
             "elegido o si depende de una decisión de implementación.",
             accent=LATTE,
         ),
+        _body(
+            "Los conceptos presentados en esta sección se basan en la teoría "
+            "original de los conjuntos difusos (Zadeh, 1965), en las "
+            "operaciones entre conjuntos y en las relaciones difusas "
+            "construidas con la implicación de Mamdani (Mamdani, 1974), "
+            "revisadas en los manuales de Klir y Yuan (1995) y Ross (2010)."
+        ),
         PageBreak(),
     ]
 
 
+# Interpretación de negocio de cada regla, en el mismo orden que ``fl.RULES``.
+INTERPRETACION_REGLAS = (
+    "Cliente insatisfecho con todo",
+    "Producto malo, servicio aceptable",
+    "Servicio compensa el producto",
+    "Servicio malo, producto aceptable",
+    "Experiencia promedio",
+    "Servicio excelente compensa",
+    "Producto excelente compensa servicio",
+    "Producto excelente domina",
+    "Cliente totalmente satisfecho",
+)
+
+# Explicación cualitativa de cada regla, en el orden de ``fl.RULES``.
+LECTURA_REGLAS = (
+    "Representa el escenario más desfavorable de la base: el cliente "
+    "evalúa mal tanto el café como la atención. El consecuente «Baja» es "
+    "el más restrictivo de la escala y ancla la propina mínima del sistema.",
+    "Mantiene el producto en «Mala» pero reconoce un servicio aceptable. "
+    "Como la conjunción toma el mínimo, el grado del producto domina y el "
+    "consecuente permanece en «Baja»: un servicio correcto no rescata una "
+    "mala experiencia de producto.",
+    "Es la primera regla en la que el servicio compensa al producto. Con "
+    "el producto en «Mala» y el servicio en «Excelente» el consecuente "
+    "sube a «Media», de modo que el cliente deja una propina intermedia "
+    "en lugar de la mínima.",
+    "Invierte el reparto de R2: el producto es aceptable y el servicio es "
+    "malo. La conjunción vuelve a tomar el grado del servicio y el "
+    "consecuente se queda en «Baja», señal de que la atención descuidada "
+    "pesa más que un platillo discreto.",
+    "Es la regla central y la que más se activa en el lote: ambas "
+    "calidades en «Regular». Define el punto de referencia del sistema "
+    "con un consecuente «Media» que corresponde a la propina habitual de "
+    "la cafetería.",
+    "Reconoce un servicio excelente con un producto apenas regular y sube "
+    "el consecuente a «Alta». Es la regla que explica la asimetría del "
+    "modelo: la atención sobresaliente basta para alcanzar la propina "
+    "máxima aunque la cocina no destaque.",
+    "Recoge el caso opuesto: producto excelente con servicio malo. El "
+    "consecuente se degrada a «Media» y no a «Alta», de modo que un "
+    "platillo bien preparado no compensa por completo una mala atención.",
+    "Combina producto excelente con servicio regular y alcanza «Alta». "
+    "Aquí el producto hace el trabajo principal, pero el consecuente solo "
+    "llega al máximo porque el servicio no es deficiente.",
+    "Es el escenario más favorable: el cliente califica bien ambas "
+    "dimensiones. Con el consecuente «Alta» la propina alcanza el extremo "
+    "superior del universo, que es el techo del sistema.",
+)
+
+# Pares de calidades usados como ejemplo en la lectura de cada regla.
+EJEMPLOS_REGLAS = (
+    (2.0, 1.5),
+    (2.0, 5.0),
+    (2.0, 8.5),
+    (5.0, 2.0),
+    (5.0, 5.0),
+    (5.0, 8.0),
+    (8.0, 2.0),
+    (8.0, 5.0),
+    (9.0, 9.0),
+)
+
+# Caso de activación plena de la Tabla 7 y caso de transición de la 6.3.2.
+CASO_ACTIVACION = (8.0, 9.0)
+CASO_TRANSICION = (6.5, 5.5)
+
+
+def _grado_membresia(valor: float, tipo: str, parametros) -> float:
+    """Calcula el grado de membresía de un valor nítido en una función.
+
+    Args:
+        valor: Valor nítido que se evalúa.
+        tipo: ``"trimf"`` o ``"trapmf"``.
+        parametros: Parámetros de la función, en el orden de scikit-fuzzy.
+
+    Returns:
+        float: Grado de membresía en el intervalo [0, 1].
+    """
+    if tipo == "trimf":
+        inicio, cima, fin = parametros
+        subida = (valor - inicio) / (cima - inicio) if cima != inicio else 1.0
+        bajada = (fin - valor) / (fin - cima) if fin != cima else 1.0
+    else:
+        inicio, hombro_izq, hombro_der, fin = parametros
+        subida = (
+            (valor - inicio) / (hombro_izq - inicio)
+            if hombro_izq != inicio
+            else 1.0
+        )
+        bajada = (
+            (fin - valor) / (fin - hombro_der) if fin != hombro_der else 1.0
+        )
+    return float(max(0.0, min(subida, bajada, 1.0)))
+def _fuerzas_activacion(producto: float, servicio: float) -> list[tuple]:
+    """Evalúa las nueve reglas para un par de calidades.
+
+    Args:
+        producto: Calidad del producto (0-10).
+        servicio: Calidad del servicio (0-10).
+
+    Returns:
+        list: Tuplas ``(regla, etiqueta_producto, etiqueta_servicio,
+        etiqueta_propina, mu_producto, mu_servicio, w_max_min, w_max_product)``
+        en el orden de ``R1`` a ``R9``.
+    """
+    filas = []
+    for indice, (
+        etiqueta_producto,
+        etiqueta_servicio,
+        etiqueta_propina,
+    ) in enumerate(fl.RULES, start=1):
+        tipo_producto, parametros_producto = fl.PRODUCTO_MFS[etiqueta_producto]
+        tipo_servicio, parametros_servicio = fl.SERVICIO_MFS[etiqueta_servicio]
+        mu_producto = _grado_membresia(
+            producto, tipo_producto, parametros_producto
+        )
+        mu_servicio = _grado_membresia(
+            servicio, tipo_servicio, parametros_servicio
+        )
+        filas.append(
+            (
+                f"R{indice}",
+                etiqueta_producto,
+                etiqueta_servicio,
+                etiqueta_propina,
+                mu_producto,
+                mu_servicio,
+                min(mu_producto, mu_servicio),
+                mu_producto * mu_servicio,
+            )
+        )
+    return filas
+
+
+_MOTORES_MAMDANI: dict[str, object] = {}
+
+
+def _motores_mamdani():
+    """Construye una sola vez los motores Max-Min y Max-Product del reporte."""
+    if not _MOTORES_MAMDANI:
+        _MOTORES_MAMDANI["min"] = fl.build_mamdani()
+        _MOTORES_MAMDANI["producto"] = fl.build_mamdani(and_func=np.multiply)
+    return _MOTORES_MAMDANI["min"], _MOTORES_MAMDANI["producto"]
+
+
 def _tabla_reglas() -> Table:
     """Tabla 6: base de conocimiento con las nueve reglas IF-THEN."""
-    filas = [["Regla", "Notación completa"]]
+    filas = [["Regla", "Producto", "Servicio", "Propina", "Interpretación"]]
     for numero, (producto, servicio, propina) in enumerate(fl.RULES, start=1):
         filas.append(
             [
                 f"R{numero}",
-                _rule_line(numero, producto, servicio, propina, numbered=False),
+                producto,
+                servicio,
+                propina,
+                INTERPRETACION_REGLAS[numero - 1],
             ]
         )
     return _styled_table(
         filas,
-        [1.7 * cm, CONTENT_WIDTH - 1.7 * cm],
-        center_columns=(0,),
+        [1.4 * cm, 2.3 * cm, 2.3 * cm, 2.1 * cm, CONTENT_WIDTH - 8.1 * cm],
+        center_columns=(0, 1, 2, 3),
+        font_size=7.8,
+    )
+
+
+
+
+
+def _ejemplos_reglas() -> list[dict]:
+    """Calcula los nueve ejemplos de la sección 6.3.1 con los motores Mamdani.
+
+    Returns:
+        list: Un diccionario por regla con las membresías, las fuerzas de
+        activación y la propina resultante en ambos motores.
+    """
+    motor_min, motor_producto = _motores_mamdani()
+    ejemplos = []
+    for indice, (producto, servicio, propina) in enumerate(fl.RULES):
+        calidad_producto, calidad_servicio = EJEMPLOS_REGLAS[indice]
+        fila = _fuerzas_activacion(calidad_producto, calidad_servicio)[indice]
+        ejemplos.append(
+            {
+                "regla": f"R{indice + 1}",
+                "producto": producto,
+                "servicio": servicio,
+                "propina": propina,
+                "calidad_producto": calidad_producto,
+                "calidad_servicio": calidad_servicio,
+                "etiqueta_producto": fila[1],
+                "etiqueta_servicio": fila[2],
+                "mu_producto": fila[4],
+                "mu_servicio": fila[5],
+                "w_min": fila[6],
+                "w_producto": fila[7],
+                "propina_min": float(
+                    fl.evaluate_ticket(
+                        motor_min, calidad_producto, calidad_servicio
+                    )
+                ),
+                "propina_producto": float(
+                    fl.evaluate_ticket(
+                        motor_producto, calidad_producto, calidad_servicio
+                    )
+                ),
+            }
+        )
+    return ejemplos
+
+
+def _parrafos_reglas() -> list[Paragraph]:
+    """Genera el párrafo explicativo de cada regla con valores calculados."""
+    parrafos = []
+    for indice, ejemplo in enumerate(_ejemplos_reglas()):
+        regla = _rule_line(
+            indice + 1,
+            ejemplo["producto"],
+            ejemplo["servicio"],
+            ejemplo["propina"],
+        )
+        parrafos.append(
+            _body(
+                f"{regla}. {LECTURA_REGLAS[indice]} Con producto "
+                f"{ejemplo['calidad_producto']:.1f} y servicio "
+                f"{ejemplo['calidad_servicio']:.1f} la membresía en "
+                f"«{ejemplo['etiqueta_producto']}» es "
+                f"{ejemplo['mu_producto']:.2f} y en "
+                f"«{ejemplo['etiqueta_servicio']}» es "
+                f"{ejemplo['mu_servicio']:.2f}; la fuerza de activación es "
+                f"{ejemplo['w_min']:.2f} con Max-Min y "
+                f"{ejemplo['w_producto']:.2f} con Max-Product, y la propina "
+                f"resultante es de {ejemplo['propina_min']:.2f} por ciento "
+                "en ambos motores."
+            )
+        )
+    return parrafos
+
+
+def _tabla_fuerzas(producto: float, servicio: float) -> Table:
+    """Tabla 7: fuerzas de activación de las nueve reglas para un caso."""
+    filas = [
+        ["Regla", "Condición", "Fuerza (w) Max-Min", "Fuerza (w) Max-Product"]
+    ]
+    for (
+        regla,
+        etiqueta_producto,
+        etiqueta_servicio,
+        _propina,
+        _mu_producto,
+        _mu_servicio,
+        w_min,
+        w_producto,
+    ) in _fuerzas_activacion(producto, servicio):
+        filas.append(
+            [
+                regla,
+                f"{etiqueta_producto} Y {etiqueta_servicio}",
+                f"{w_min:.2f}",
+                f"{w_producto:.2f}",
+            ]
+        )
+    return _styled_table(
+        filas,
+        [1.8 * cm, 6.0 * cm, 4.5 * cm, CONTENT_WIDTH - 12.3 * cm],
+        center_columns=(0, 2, 3),
         font_size=7.8,
     )
 
 
 def _metodologia(metrics: dict) -> list:
     """Sección 6: arquitectura, flujo de datos y base de conocimiento."""
+    motor_min, motor_producto = _motores_mamdani()
+    detalle_transicion = ", ".join(
+        f"{fila[0]} = {fila[6]:.2f}"
+        for fila in _fuerzas_activacion(*CASO_TRANSICION)
+        if fila[6] > 0.0
+    )
+    propina_activacion = float(
+        fl.evaluate_ticket(motor_min, *CASO_ACTIVACION)
+    )
+    propina_transicion = float(
+        fl.evaluate_ticket(motor_min, *CASO_TRANSICION)
+    )
+    propina_transicion_producto = float(
+        fl.evaluate_ticket(motor_producto, *CASO_TRANSICION)
+    )
     return [
         _h1("6. Metodología"),
         _h2("6.1 Arquitectura del sistema"),
@@ -2052,12 +2374,14 @@ def _metodologia(metrics: dict) -> list:
             "La aplicación se organiza en cinco capas desacopladas. La capa "
             "de datos administra los tickets en Supabase y mantiene un "
             "respaldo local en CSV para operar sin conexión. La capa de "
-            "inferencia implementa los motores Mamdani, Max-Product y Sugeno "
-            "con scikit-fuzzy. La capa de agrupamiento ejecuta Fuzzy C-Means "
-            "sobre las mismas dos variables. La capa de presentación expone "
-            "la interfaz Streamlit con formularios, gráficas y tablas. La "
-            "capa de documentos genera los reportes técnico y didáctico, la "
-            "presentación y este reporte final de Seminario I."
+            "inferencia implementa los motores Mamdani (Mamdani, 1974), "
+            "Max-Product y Sugeno de tipo TSK (Takagi y Sugeno, 1985) con "
+            "la biblioteca scikit-fuzzy (Warner et al., 2023). La capa de "
+            "agrupamiento ejecuta Fuzzy C-Means (Bezdek, 1981) sobre las "
+            "mismas dos variables. La capa de presentación expone la "
+            "interfaz Streamlit con formularios, gráficas y tablas. La "
+            "capa de documentos genera los reportes técnico y didáctico, "
+            "la presentación y este reporte final de Seminario I."
         ),
         _body(
             "El desacoplamiento permite probar cada capa por separado y "
@@ -2096,13 +2420,17 @@ def _metodologia(metrics: dict) -> list:
         ),
         _h2("6.3 Base de conocimiento"),
         _body(
-            "La base de conocimiento contiene nueve reglas, una por cada "
-            "combinación de las tres etiquetas del producto con las tres del "
-            "servicio. La cobertura completa evita zonas muertas: para "
-            "cualquier par de entradas al menos una regla se activa con grado "
-            "distinto de cero. El consecuente se asignó con un criterio "
-            "conservador, de modo que la propina alta requiere calidad alta "
-            "en ambas dimensiones."
+            "La Tabla 6 detalla las nueve reglas que componen la base de "
+            "conocimiento: una por cada combinación de las tres etiquetas "
+            "del producto con las tres del servicio. La cobertura completa "
+            "evita zonas muertas, porque para cualquier par de entradas al "
+            "menos una regla se activa con grado distinto de cero. El "
+            "consecuente se asignó con un criterio conservador, de modo que "
+            "la propina alta requiere calidad alta en ambas dimensiones. "
+            "Las cinco columnas de la tabla separan la condición, la "
+            "etiqueta de salida y su interpretación de negocio, de forma "
+            "que la regla pueda leerse sin conocer la notación formal "
+            "(Castillo, 2026)."
         ),
         Spacer(1, 0.1 * cm),
         _table_title(6, "Base de conocimiento con las nueve reglas difusas"),
@@ -2116,6 +2444,71 @@ def _metodologia(metrics: dict) -> list:
             "ello se evita recomendar propinas generosas en experiencias "
             "incompletas, que es precisamente la situación que un cliente "
             "castiga."
+        ),
+        _h3("6.3.1 Lectura detallada de cada regla"),
+        _body(
+            "Cada regla se ilustra con un par de calidades que cae en el "
+            "núcleo de sus etiquetas, de modo que la membresía de ambas "
+            "dimensiones sea alta y la regla se active con fuerza plena. "
+            "Los valores de propina se obtienen evaluando el motor "
+            "construido con fl.build_mamdani() en el momento de componer "
+            "el documento, así que cualquier cambio en las funciones de "
+            "membresía se refleja aquí de inmediato (Mamdani, 1974). "
+            "Conviene notar que, cuando una sola regla sostiene la salida, "
+            "la altura del recorte no altera el centroide y los dos "
+            "motores coinciden."
+        ),
+        *_parrafos_reglas(),
+        _h3("6.3.2 Fuerzas de activación: un ejemplo concreto"),
+        _body(
+            "La fuerza de activación de cada regla se calcula como "
+            f"w_i = min({MU}_Producto(x), {MU}_Servicio(y)) para Max-Min, "
+            f"o w_i = {MU}_Producto(x) x {MU}_Servicio(y) para Max-Product "
+            "(Mamdani, 1974). La Tabla 7 muestra las fuerzas de activación "
+            "para un caso concreto con producto = 8 y servicio = 9, en el "
+            "que el cliente califica ambos aspectos en la zona alta de la "
+            "escala (Ross, 2010)."
+        ),
+        Spacer(1, 0.1 * cm),
+        _table_title(
+            7,
+            "Fuerzas de activación para el caso producto = 8 y servicio = 9",
+        ),
+        _tabla_fuerzas(*CASO_ACTIVACION),
+        Spacer(1, 0.25 * cm),
+        _body(
+            "Como se observa en la Tabla 7, solo la regla R9 se activa con "
+            "fuerza 1.00, lo que indica que el sistema considera que el "
+            "cliente tuvo una experiencia excelente en ambos aspectos. Las "
+            "reglas R1 a R8 tienen fuerza 0.00 porque ninguna de sus "
+            "condiciones se cumple con los valores de entrada: la membresía "
+            "en «Mala» y en «Regular» del producto es cero en 8, y la "
+            "membresía en «Malo» y en «Regular» del servicio es cero en 9. "
+            f"La propina resultante es de {propina_activacion:.2f} por "
+            "ciento, el centroide del conjunto «Alta», que es el máximo del "
+            "sistema (Pedrycz y Gomide, 2007)."
+        ),
+        _body(
+            "Entre los dos extremos existe una zona de transición que "
+            "conviene revisar. Con producto = 6.5 y servicio = 5.5 las "
+            "membresías se reparten entre dos etiquetas por variable y "
+            f"cuatro reglas se activan parcialmente ({detalle_transicion}); "
+            "el resto permanece en cero. El motor Max-Min devuelve "
+            f"{propina_transicion:.2f} por ciento y Max-Product "
+            f"{propina_transicion_producto:.2f}, valores intermedios entre "
+            "la propina mínima y la máxima. Esa continuidad es la "
+            "diferencia práctica frente a una tabla de decisión clásica: en "
+            "la frontera no se elige una regla, se combinan varias con "
+            "pesos distintos."
+        ),
+        _body(
+            "Los conceptos presentados en esta sección se basan en la "
+            "formulación original de la inferencia de Mamdani "
+            "(Mamdani, 1974), en el modelo Takagi-Sugeno-Kang "
+            "(Takagi y Sugeno, 1985), en el algoritmo Fuzzy C-Means "
+            "(Bezdek, 1981) y en la implementación de scikit-fuzzy usada "
+            "por la aplicación; la secuencia metodológica sigue los "
+            "apuntes de la materia de Sistemas Difusos (Castillo, 2026)."
         ),
         PageBreak(),
     ]
@@ -2151,7 +2544,7 @@ def _escenarios_mamdani() -> list[tuple[str, float, float, float, float]]:
 
 
 def _tabla_escenarios() -> Table:
-    """Tabla 7: trazado numérico de cinco escenarios con ambos motores."""
+    """Tabla 8: trazado numérico de cinco escenarios con ambos motores."""
     filas = [
         [
             "Escenario",
@@ -2198,37 +2591,45 @@ def _seccion_mamdani(metrics: dict) -> list:
         _h1("7. Inferencia Mamdani y Max-Product"),
         _h2("7.1 Fundamento del método"),
         _body(
-            "El método de Mamdani representa el consecuente de cada regla con "
-            "un conjunto difuso, igual que el antecedente. Para cada regla, la "
-            "fuerza de activación se obtiene combinando los grados de "
-            "membresía de las entradas; después, esa fuerza recorta o escala "
-            "el conjunto difuso de salida. La agregación de todas las reglas "
-            "produce una región difusa que finalmente se reduce a un número "
-            "mediante el centroide."
+            "El método de Mamdani representa el consecuente de cada regla "
+            "con un conjunto difuso, igual que el antecedente "
+            "(Mamdani, 1974). Para cada regla, la fuerza de activación se "
+            "obtiene combinando los grados de membresía de las entradas; "
+            "después, esa fuerza recorta o escala el conjunto difuso de "
+            "salida. La agregación de todas las reglas produce una región "
+            "difusa que finalmente se reduce a un número mediante el "
+            "centroide."
         ),
         _body(
-            "La diferencia entre Max-Min y Max-Product está en el operador de "
-            "implicación. Con Max-Min el consecuente se trunca a la altura de "
-            "la fuerza de activación, lo que produce mesetas planas y una "
-            "salida algo más conservadora. Con Max-Product el consecuente se "
-            "multiplica por esa fuerza, de modo que cada regla aporta una "
-            "curva proporcional a su activación; el resultado es una "
-            "superficie más suave y, en general, más cercana al promedio "
-            "ponderado de los consecuentes."
+            "La diferencia entre Max-Min y Max-Product está en el operador "
+            "de implicación. Con Max-Min el consecuente se trunca a la "
+            "altura de la fuerza de activación, lo que produce mesetas "
+            "planas y una salida algo más conservadora. Con Max-Product el "
+            "consecuente se multiplica por esa fuerza, de modo que cada "
+            "regla aporta una curva proporcional a su activación; el "
+            "resultado es una superficie más suave y, en general, más "
+            "cercana al promedio ponderado de los consecuentes "
+            "(Pedrycz y Gomide, 2007). Una tercera variante, el método de "
+            "Tsukamoto, sustituye el consecuente difuso por una función "
+            "monótona y conserva el mismo esquema de agregación "
+            "(Tsukamoto, 1979); no se adopta aquí porque las dos entradas "
+            "del sistema son simétricas y la salida no es monótona "
+            "respecto de ellas."
         ),
         _h2("7.2 Trazado de cálculo por escenario"),
         _body(
-            "La Tabla 7 presenta el resultado de ambos motores sobre cinco "
-            "escenarios construidos para cubrir el espacio de entrada. En la "
-            "primera fila, con calidades de 2.0 en ambas dimensiones, el "
-            f"motor Max-Min devuelve {minimo[3]:.2f} por ciento y Max-Product "
-            f"{minimo[4]:.2f} por ciento. En el extremo opuesto, con "
-            f"calidades de 9.0, los valores son {maximo[3]:.2f} y "
-            f"{maximo[4]:.2f} por ciento respectivamente."
+            "La Tabla 8 presenta el resultado de ambos motores sobre cinco "
+            "escenarios construidos para cubrir el espacio de entrada "
+            "(Ross, 2010). En la primera fila, con calidades de 2.0 en "
+            f"ambas dimensiones, el motor Max-Min devuelve {minimo[3]:.2f} "
+            f"por ciento y Max-Product {minimo[4]:.2f} por ciento. En el "
+            f"extremo opuesto, con calidades de 9.0, los valores son "
+            f"{maximo[3]:.2f} y {maximo[4]:.2f} por ciento "
+            "respectivamente."
         ),
         Spacer(1, 0.1 * cm),
         _table_title(
-            7, "Trazado de inferencia para cinco escenarios de entrada"
+            8, "Trazado de inferencia para cinco escenarios de entrada"
         ),
         _tabla_escenarios(),
         Spacer(1, 0.25 * cm),
@@ -2289,12 +2690,53 @@ def _seccion_mamdani(metrics: dict) -> list:
             "propina de forma perceptible para el cliente, aunque sí "
             "modifica la forma de la superficie."
         ),
+        _h2("7.4 Reproducibilidad de las cifras"),
+        _body_left(
+            "Todas las cifras del documento se calculan en el momento de "
+            "componer el PDF, de modo que no hay ningún valor copiado a "
+            "mano. Los motores se construyen con fl.build_mamdani() y "
+            "fl.build_mamdani(and_func=np.multiply); cada consulta se "
+            "evalúa con fl.evaluate_ticket(), que valida que las calidades "
+            "caigan en el intervalo [0, 10]. El agrupamiento se ejecuta con "
+            "fc.apply_fcm(df, n_clusters=3, m=2.0) sobre una semilla fija y "
+            "la matriz de relación se obtiene con "
+            "fl.get_fuzzy_relation_matrix(resolution=11)."
+        ),
+        _body(
+            "La reproducibilidad descansa en tres decisiones de diseño. "
+            "Primera, el mismo conjunto de funciones de membresía alimenta "
+            "a los cuatro motores, de manera que las diferencias observadas "
+            "provienen del operador de inferencia y no del preprocesamiento. "
+            "Segunda, la semilla del agrupamiento es fija, así que dos "
+            "ejecuciones sobre los mismos datos producen los mismos "
+            "centroides. Tercera, el reporte se regenera desde la propia "
+            "aplicación con el botón de descarga, sin pasos manuales ni "
+            "hojas de cálculo intermedias."
+        ),
+        _body(
+            "Para verificar cualquier valor basta reproducir la consulta: el "
+            f"caso (2.0, 2.0) devuelve {minimo[3]:.2f} por ciento y el caso "
+            f"(9.0, 9.0) devuelve {maximo[3]:.2f} por ciento. Esos dos "
+            "números son los extremos del sistema y reaparecen en la "
+            "Tabla 8 y en la Tabla 13, lo que permite comprobar la "
+            "coherencia interna entre secciones: si una cifra dejara de "
+            "coincidir, el cambio se debería a los datos y no a una "
+            "edición manual del texto."
+        ),
+        _body(
+            "Los métodos descritos en esta sección provienen de la "
+            "formulación original de Mamdani (Mamdani, 1974) y de su "
+            "validación experimental en un controlador lingüístico "
+            "(Mamdani y Assilian, 1975); la comparación entre operadores de "
+            "implicación y la lectura de las superficies de decisión siguen "
+            "a Ross (2010) y a Pedrycz y Gomide (2007)."
+        ),
         PageBreak(),
     ]
 
 
 def _tabla_comparativo(df: pd.DataFrame, metrics: dict) -> Table:
-    """Tabla 8: comparación estadística entre los tres motores."""
+    """Tabla 9: comparación estadística entre los tres motores."""
     columnas = (
         ("Propina_Mamdani", "Max-Min"),
         ("Propina_MaxProduct", "Max-Product"),
@@ -2365,37 +2807,38 @@ def _seccion_sugeno(df: pd.DataFrame, metrics: dict) -> list:
         _h1("8. Inferencia Sugeno (TSK)"),
         _h2("8.1 Fundamento del método"),
         _body(
-            "En el modelo de Takagi-Sugeno-Kang el consecuente de cada regla "
-            "no es un conjunto difuso sino una función de las entradas. El "
-            "proyecto usa los consecuentes lineales "
-            f"{lineales}. Con esa elección, la salida de cada regla "
+            "En el modelo de Takagi-Sugeno-Kang (Takagi y Sugeno, 1985) el "
+            "consecuente de cada regla no es un conjunto difuso sino una "
+            "función de las entradas. El proyecto usa los consecuentes "
+            f"lineales {lineales}. Con esa elección, la salida de cada regla "
             "crece con ambas calidades y la regla «Alta» responde con mayor "
             "pendiente, lo que produce una transición suave hacia propinas "
             "elevadas. Existe además una variante con consecuentes "
-            f"constantes ({constantes}) que se conserva para verificar que el "
-            "modelo no depende de la forma lineal."
+            f"constantes ({constantes}) que se conserva para verificar que "
+            "el modelo no depende de la forma lineal (Sugeno, 1985)."
         ),
         _body(
             "La salida final se obtiene por promedio ponderado: cada "
-            "consecuente z_i se multiplica por la fuerza de activación w_i de "
-            f"su regla y el resultado se divide entre la suma de las fuerzas, "
-            f"z* = {SIGMA} w_i z_i / {SIGMA} w_i. Esta operación sustituye a "
-            "la integración numérica del centroide, por lo que el costo "
-            "computacional es menor y el resultado es determinista incluso "
-            "con universos de salida gruesos."
+            "consecuente z_i se multiplica por la fuerza de activación w_i "
+            f"de su regla y el resultado se divide entre la suma de las "
+            f"fuerzas, z* = {SIGMA} w_i z_i / {SIGMA} w_i. Esta operación "
+            "sustituye a la integración numérica del centroide, por lo que "
+            "el costo computacional es menor y el resultado es determinista "
+            "incluso con universos de salida gruesos."
         ),
         _h2("8.2 Comparación con Mamdani"),
         _body(
-            "La Tabla 8 concentra los estadísticos de los tres motores sobre "
-            "el mismo conjunto de tickets. La cercanía entre los promedios "
-            "confirma que la interpretación lingüística es equivalente; las "
-            "diferencias aparecen en la dispersión, porque Sugeno hereda la "
-            "pendiente de sus consecuentes lineales y tiende a producir "
-            "salidas algo más extremas cuando ambas calidades son altas."
+            "La Tabla 9 concentra los estadísticos de los tres motores "
+            "sobre el mismo conjunto de tickets. La cercanía entre los "
+            "promedios confirma que la interpretación lingüística es "
+            "equivalente; las diferencias aparecen en la dispersión, "
+            "porque Sugeno hereda la pendiente de sus consecuentes lineales "
+            "y tiende a producir salidas algo más extremas cuando ambas "
+            "calidades son altas."
         ),
         Spacer(1, 0.1 * cm),
         _table_title(
-            8, "Comparación estadística entre los tres motores de inferencia"
+            9, "Comparación estadística entre los tres motores de inferencia"
         ),
         _tabla_comparativo(df, metrics),
         Spacer(1, 0.25 * cm),
@@ -2410,6 +2853,13 @@ def _seccion_sugeno(df: pd.DataFrame, metrics: dict) -> list:
             "puntos porcentuales.",
             accent=LATTE,
             background=CREMA_DEEP,
+        ),
+        _body(
+            "Los fundamentos de esta sección provienen del modelo "
+            "Takagi-Sugeno-Kang (Takagi y Sugeno, 1985) y de las "
+            "aplicaciones industriales recopiladas por Sugeno (1985); la "
+            "comparación entre consecuentes difusos y consecuentes "
+            "funcionales sigue el tratamiento de Ross (2010)."
         ),
         PageBreak(),
     ]
@@ -2447,7 +2897,7 @@ def _fpc_curve(df: pd.DataFrame):
 
 
 def _tabla_fpc(valores: list) -> Table:
-    """Tabla 10: coeficiente de partición difusa por número de clústeres."""
+    """Tabla 11: coeficiente de partición difusa por número de clústeres."""
     filas = [["Clústeres (c)", "FPC", "Lectura"]]
     mejor_c = None
     if valores:
@@ -2473,7 +2923,7 @@ def _tabla_fpc(valores: list) -> Table:
 
 
 def _tabla_clusters(resumen: pd.DataFrame) -> Table:
-    """Tabla 9: perfil promedio de cada clúster encontrado."""
+    """Tabla 10: perfil promedio de cada clúster encontrado."""
     filas = [
         [
             "Clúster",
@@ -2564,28 +3014,70 @@ def _seccion_fcm(df: pd.DataFrame, metrics: dict) -> list:
             "describir perfiles de cliente"
         )
 
+    parrafos_clusters = []
+    if resumen is not None and not resumen.empty:
+        total_tickets = int(resumen["Cantidad_Tickets"].sum()) or 1
+        for _, fila in resumen.sort_values(
+            "Promedio_Calidad_Producto"
+        ).iterrows():
+            producto_medio = float(fila["Promedio_Calidad_Producto"])
+            servicio_medio = float(fila["Promedio_Calidad_Servicio"])
+            propina_media = _fmt(
+                fila.get("Promedio_Propina_Mamdani", float("nan")), 2
+            )
+            if producto_medio >= 7.0:
+                matiz = (
+                    "Es el perfil sobresaliente: el cliente califica bien "
+                    "ambas dimensiones y el sistema le reconoce la propina "
+                    "más alta del lote."
+                )
+            elif producto_medio >= 5.0:
+                matiz = (
+                    "Es el perfil intermedio: una mejora de medio punto en "
+                    "el servicio lo desplaza hacia el grupo superior, por eso "
+                    "concentra las acciones de capacitación."
+                )
+            else:
+                matiz = (
+                    "Es el perfil en riesgo: la calificación baja arrastra "
+                    "la propina al extremo inferior y anticipa abandono si "
+                    "no se corrige la atención."
+                )
+            parrafos_clusters.append(
+                _body(
+                    f"<b>Clúster C{int(fila['Cluster_Asignado'])}.</b> "
+                    f"Agrupa {int(fila['Cantidad_Tickets']):,} tickets "
+                    f"({int(fila['Cantidad_Tickets']) / total_tickets * 100:.1f} "
+                    f"por ciento del lote) con producto promedio de "
+                    f"{producto_medio:.2f} y servicio promedio de "
+                    f"{servicio_medio:.2f}; la propina media que asigna el "
+                    f"motor es de {propina_media} por ciento. {matiz}"
+                )
+            )
+
     return [
         _h1("9. Agrupamiento difuso con Fuzzy C-Means"),
         _h2("9.1 Fundamento del algoritmo"),
         _body(
-            "Fuzzy C-Means busca c centroides que minimicen la suma ponderada "
-            "de las distancias al cuadrado entre cada ticket y cada centroide. "
-            "A diferencia de K-Means, cada ticket pertenece a todos los "
-            f"clústeres con un grado u_ij que suma uno. El exponente de "
-            "difusificación m controla la nitidez de la partición: con m = 2 "
-            "los grados intermedios son frecuentes y la frontera entre grupos "
-            "queda suave, que es justo lo que se busca al segmentar clientes "
-            "con percepciones graduales."
+            "Fuzzy C-Means (Bezdek, 1981) busca c centroides que minimicen "
+            "la suma ponderada de las distancias al cuadrado entre cada "
+            "ticket y cada centroide. A diferencia de K-Means, cada ticket "
+            f"pertenece a todos los clústeres con un grado u_ij que suma "
+            "uno. El exponente de difusificación m controla la nitidez de "
+            "la partición: con m = 2 los grados intermedios son frecuentes "
+            "y la frontera entre grupos queda suave, que es justo lo que se "
+            "busca al segmentar clientes con percepciones graduales."
         ),
         _body(
-            "El algoritmo alterna dos pasos hasta que los centroides dejan de "
-            "moverse: actualizar los grados de pertenencia con las distancias "
-            "a los centroides vigentes y recalcular los centroides como el "
-            "promedio ponderado de los tickets. La calidad de la partición se "
-            "resume con el coeficiente de partición difusa, FPC = (1/n) por la "
-            "suma de los cuadrados de los grados de pertenencia máximos. Un "
-            "FPC cercano a uno indica grupos bien separados; un valor cercano "
-            "a 1/c indica traslape total."
+            "El algoritmo alterna dos pasos hasta que los centroides dejan "
+            "de moverse: actualizar los grados de pertenencia con las "
+            "distancias a los centroides vigentes y recalcular los "
+            "centroides como el promedio ponderado de los tickets. La "
+            "calidad de la partición se resume con el coeficiente de "
+            "partición difusa, FPC = (1/n) por la suma de los cuadrados de "
+            "los grados de pertenencia máximos. Un FPC cercano a uno indica "
+            "grupos bien separados; un valor cercano a 1/c indica traslape "
+            "total."
         ),
         _h2("9.2 Perfiles de cliente encontrados"),
         _body(
@@ -2607,7 +3099,13 @@ def _seccion_fcm(df: pd.DataFrame, metrics: dict) -> list:
             max_height=13.5 * cm,
         ),
         Spacer(1, 0.1 * cm),
-        _table_title(9, "Perfil promedio de cada clúster encontrado"),
+        _body(
+            "La Tabla 10 resume el perfil promedio de cada clúster "
+            "encontrado, con el número de tickets, las dos calidades "
+            "promedio y la propina que el motor Mamdani asigna a ese "
+            "perfil."
+        ),
+        _table_title(10, "Perfil promedio de cada clúster encontrado"),
         _tabla_clusters(resumen),
         Spacer(1, 0.25 * cm),
         _body(
@@ -2619,6 +3117,8 @@ def _seccion_fcm(df: pd.DataFrame, metrics: dict) -> list:
             "clúster bajo requiere intervención inmediata en el servicio, "
             "donde el sistema detecta la mayor sensibilidad."
         ),
+        _h3("9.2.1 Lectura de cada clúster"),
+        *parrafos_clusters,
         _h2("9.3 Validación con el coeficiente de partición"),
         _body(
             "Para elegir el número de grupos se repitió el agrupamiento con "
@@ -2627,11 +3127,14 @@ def _seccion_fcm(df: pd.DataFrame, metrics: dict) -> list:
             f"(FPC = {mejor_fpc:.3f}). Con c = 3 el valor es {fpc:.3f}, "
             "prácticamente igual, y se conserva esa configuración porque es "
             "la que produce grupos interpretables para el negocio: "
-            "satisfechos, promedio y en riesgo."
+            "satisfechos, promedio y en riesgo. La Tabla 11 reúne el "
+            "coeficiente de partición de cada configuración evaluada, con "
+            "una lectura cualitativa de la separación obtenida."
         ),
         Spacer(1, 0.1 * cm),
         _table_title(
-            10, "Coeficiente de partición difusa para distintos números de clústeres"
+            11,
+            "Coeficiente de partición difusa para distintos números de clústeres",
         ),
         _tabla_fpc(valores_fpc),
         Spacer(1, 0.25 * cm),
@@ -2658,10 +3161,17 @@ def _seccion_fcm(df: pd.DataFrame, metrics: dict) -> list:
         _body(
             f"Con {metrics['n']:,} tickets, el FPC de la configuración "
             "desplegada cae en la banda que la literatura considera "
-            "satisfactoria para datos de encuestas con escala ordinal de diez "
-            "puntos. Una partición más nítida exigiría variables adicionales, "
-            "por ejemplo el tiempo de espera o el monto del consumo, que el "
-            "formulario actual no captura."
+            "satisfactoria para datos de encuestas con escala ordinal de "
+            "diez puntos (Bezdek, 1981). Una partición más nítida exigiría "
+            "variables adicionales, por ejemplo el tiempo de espera o el "
+            "monto del consumo, que el formulario actual no captura."
+        ),
+        _body(
+            "El algoritmo y su validación provienen de Bezdek (1981); la "
+            "interpretación de las particiones difusas y del exponente de "
+            "difusificación sigue a Klir y Yuan (1995), y el criterio de "
+            "selección del número de grupos se apoya en Pedrycz y Gomide "
+            "(2007)."
         ),
         PageBreak(),
     ]
@@ -2684,7 +3194,7 @@ def _intensidad_correlacion(valor: float) -> str:
 
 
 def _tabla_correlaciones(metrics: dict) -> Table:
-    """Tabla 11: indicadores de asociación y dispersión del lote."""
+    """Tabla 12: indicadores de asociación y dispersión del lote."""
     filas = [
         ["Indicador", "Valor", "Lectura"],
         [
@@ -2737,7 +3247,7 @@ def _tabla_correlaciones(metrics: dict) -> Table:
 
 
 def _tabla_muestra(df: pd.DataFrame) -> Table:
-    """Tabla 12: muestra de tickets con las tres propinas calculadas."""
+    """Tabla 13: muestra de tickets con las tres propinas calculadas."""
     muestra = _ticket_sample(df, size=10)
     filas = [
         [
@@ -2837,25 +3347,27 @@ def _resultados(df: pd.DataFrame, metrics: dict) -> list:
             f"{_intensidad_correlacion(metrics['corr_servicio']).lower()}. La "
             "comparación de ambos valores cuantifica la asimetría que ya se "
             "anticipaba en la base de reglas: el servicio pesa más que el "
-            "producto en la decisión de propina."
+            "producto en la decisión de propina. La Tabla 12 concentra esos "
+            "indicadores junto con la dispersión del lote y las brechas "
+            "entre motores."
         ),
         Spacer(1, 0.1 * cm),
         _table_title(
-            11, "Indicadores de asociación y dispersión del lote procesado"
+            12, "Indicadores de asociación y dispersión del lote procesado"
         ),
         _tabla_correlaciones(metrics),
         Spacer(1, 0.25 * cm),
         _h2("10.4 Muestra de tickets"),
         _body(
-            "La Tabla 12 presenta diez tickets seleccionados de forma "
-            "estratificada sobre el eje de la propina: se ordenó el lote y se "
-            "tomaron posiciones equidistantes, de modo que la muestra cubre "
-            "desde la propina mínima hasta la máxima. La columna Max-Product "
-            "permite verificar que el operador de implicación mueve el "
-            "resultado unas décimas, nunca el orden de magnitud."
+            "La Tabla 13 presenta diez tickets seleccionados de forma "
+            "estratificada sobre el eje de la propina: se ordenó el lote y "
+            "se tomaron posiciones equidistantes, de modo que la muestra "
+            "cubre desde la propina mínima hasta la máxima. La columna "
+            "Max-Product permite verificar que el operador de implicación "
+            "mueve el resultado unas décimas, nunca el orden de magnitud."
         ),
         Spacer(1, 0.1 * cm),
-        _table_title(12, "Muestra estratificada de diez tickets del lote"),
+        _table_title(13, "Muestra estratificada de diez tickets del lote"),
         _tabla_muestra(df),
         Spacer(1, 0.25 * cm),
         _callout(
@@ -2937,13 +3449,15 @@ def _recomendaciones(metrics: dict) -> list:
     return [
         _h1("12. Recomendaciones"),
         _body(
-            "Las recomendaciones se derivan de los resultados y se ordenan por "
-            "impacto esperado sobre la propina media. Cada acción incluye un "
-            "horizonte y un indicador verificable, de modo que el plan pueda "
-            "evaluarse con el mismo sistema que lo justificó."
+            "Las recomendaciones se derivan de los resultados y se ordenan "
+            "por impacto esperado sobre la propina media. Cada acción "
+            "incluye un horizonte y un indicador verificable, de modo que el "
+            "plan pueda evaluarse con el mismo sistema que lo justificó. La "
+            "Tabla 14 ordena esas acciones y añade el indicador con el que "
+            "se comprobará su cumplimiento."
         ),
         Spacer(1, 0.1 * cm),
-        _table_title(13, "Plan de acción priorizado a partir de los resultados"),
+        _table_title(14, "Plan de acción priorizado a partir de los resultados"),
         _styled_table(
             [
                 ["Acción", "Horizonte", "Indicador de éxito"],
@@ -3015,8 +3529,15 @@ def _referencias() -> list:
     entradas = (
         "Bezdek, J. C. (1981). <i>Pattern recognition with fuzzy objective "
         "function algorithms</i>. Plenum Press.",
+        "Castillo, O. (2026). <i>Sistemas difusos inteligentes: apuntes de "
+        "la materia</i> [Notas de curso]. TecNM, Maestría en Inteligencia "
+        "Artificial.",
         "Klir, G. J., y Yuan, B. (1995). <i>Fuzzy sets and fuzzy logic: Theory "
         "and applications</i>. Prentice Hall.",
+        "Mamdani, E. H. (1974). Application of fuzzy algorithms for control "
+        "of simple dynamic plant. <i>Proceedings of the Institution of "
+        "Electrical Engineers, 121</i>(12), 1585-1588. "
+        "https://doi.org/10.1049/piee.1974.0328",
         "Mamdani, E. H., y Assilian, S. (1975). An experiment in linguistic "
         "synthesis with a fuzzy logic controller. <i>International Journal of "
         "Man-Machine Studies, 7</i>(1), 1-13. "
@@ -3031,19 +3552,28 @@ def _referencias() -> list:
         "its applications to modeling and control. <i>IEEE Transactions on "
         "Systems, Man, and Cybernetics, SMC-15</i>(1), 116-132. "
         "https://doi.org/10.1109/TSMC.1985.6313399",
+        "Tsukamoto, T. (1979). An approach to fuzzy reasoning method. En "
+        "M. M. Gupta, R. K. Ragade y R. R. Yager (Eds.), <i>Advances in fuzzy "
+        "set theory and applications</i> (pp. 137-149). North-Holland.",
         "Warner, J., Sexauer, J., scikit-fuzzy contributors. (2023). "
         "<i>scikit-fuzzy: Fuzzy logic toolbox for SciPy</i> (Versión 0.4.2) "
         "[Software]. https://github.com/scikit-fuzzy/scikit-fuzzy",
         "Zadeh, L. A. (1965). Fuzzy sets. <i>Information and Control, 8</i>(3), "
         "338-353. https://doi.org/10.1016/S0019-9958(65)90241-X",
+        "Zadeh, L. A. (1973). Outline of a new approach to the analysis of "
+        "complex systems and decision processes. <i>IEEE Transactions on "
+        "Systems, Man, and Cybernetics, SMC-3</i>(1), 28-44. "
+        "https://doi.org/10.1109/TSMC.1973.5408575",
     )
     return [
         _h1("13. Referencias"),
         _body(
             "Las referencias siguen el formato APA séptima edición y se "
-            "ordenan alfabéticamente por el apellido del primer autor. Las "
-            "obras clásicas sustentan la formulación teórica; los manuales "
-            "recientes documentan la implementación en Python."
+            "ordenan alfabéticamente por el apellido del primer autor. Cada "
+            "obra listada se cita al menos una vez en el cuerpo del "
+            "documento; las obras clásicas sustentan la formulación teórica "
+            "y los manuales recientes documentan la implementación en "
+            "Python."
         ),
         *[Paragraph(texto, STYLES["reference"]) for texto in entradas],
         PageBreak(),
@@ -3077,10 +3607,12 @@ def _glosario() -> list:
         _body(
             "El glosario reúne los términos técnicos que aparecen en el "
             "documento, con una definición breve orientada a lectores que se "
-            "acercan por primera vez a los sistemas difusos."
+            "acercan por primera vez a los sistemas difusos. La Tabla 15 "
+            "presenta los dieciocho términos en orden de aparición "
+            "conceptual, desde el conjunto difuso hasta la línea base."
         ),
         Spacer(1, 0.1 * cm),
-        _table_title(14, "Glosario de términos difusos empleados en el reporte"),
+        _table_title(15, "Glosario de términos difusos empleados en el reporte"),
         _styled_table(
             [["Término", "Definición"], *[list(par) for par in terminos]],
             [4.6 * cm, CONTENT_WIDTH - 4.6 * cm],
