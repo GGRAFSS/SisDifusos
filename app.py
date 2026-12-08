@@ -676,6 +676,7 @@ def _clear_reportes():
         "reporte_didactico_bytes",
         "presentacion_pptx_bytes",
         "presentacion_pdf_bytes",
+        "presentacion_seminario_bytes",
     ):
         st.session_state.pop(key, None)
 
@@ -2335,6 +2336,7 @@ def _generar_documento(tipo, df):
     from engine import didactic_report as dr
     from engine import pptx_generator as pg
     from engine import report_generator as rg
+    from engine import seminario_pptx_generator as spg
     from engine import seminario_report as sr
 
     configuracion = {
@@ -2367,6 +2369,12 @@ def _generar_documento(tipo, df):
             "mensaje": "Componiendo la versión PDF de las diapositivas...",
             "destino": "presentacion_pdf_bytes",
             "exito": "Presentación PDF generada correctamente.",
+        },
+        "presentacion_seminario": {
+            "funcion": spg.generate_seminario_presentation,
+            "mensaje": "Componiendo las 22 diapositivas del Seminario I...",
+            "destino": "presentacion_seminario_bytes",
+            "exito": "Presentación del Seminario I generada correctamente.",
         },
     }
     opcion = configuracion[tipo]
@@ -2578,6 +2586,53 @@ def _render_reportes(df):
             if seminario_bytes:
                 st.caption(
                     f"Listo · {len(seminario_bytes) / (1024 * 1024):.2f} MB"
+                )
+
+    with st.container(border=True):
+        col_texto, col_accion = st.columns([1.7, 1], gap="large")
+
+        with col_texto:
+            st.markdown("#### 🖥️ Presentación · Seminario I")
+            st.caption(
+                "22 diapositivas que exponen el Reporte Final de Seminario I "
+                "con ocho figuras generadas en vivo."
+            )
+            st.markdown(
+                "- Recorre objetivos, justificación, metas SMART y metodología "
+                "en el mismo lenguaje visual de cafetería.\n"
+                "- Integra figuras de membresías, operaciones difusas, relación, "
+                "superficie Mamdani, Mamdani vs. Sugeno, FCM y FPC.\n"
+                "- Incluye tablas de metas, variables, reglas y validación, más "
+                "análisis, discusión y conclusiones con cifras del lote."
+            )
+
+        with col_accion:
+            if st.button(
+                "🖥️ Generar Presentación Seminario I (PPTX)",
+                key="presentacion_seminario_generar",
+                type="primary",
+                width="stretch",
+                disabled=not has_data,
+            ):
+                _generar_documento("presentacion_seminario", df)
+            seminario_pptx_bytes = st.session_state.get(
+                "presentacion_seminario_bytes"
+            )
+            st.download_button(
+                "⬇️ Descargar presentación del Seminario I",
+                data=seminario_pptx_bytes or b"",
+                file_name="SisDifusos_Presentacion_Seminario_I.pptx",
+                mime=(
+                    "application/vnd.openxmlformats-officedocument."
+                    "presentationml.presentation"
+                ),
+                key="presentacion_seminario_descargar",
+                width="stretch",
+                disabled=not bool(seminario_pptx_bytes),
+            )
+            if seminario_pptx_bytes:
+                st.caption(
+                    f"Listo · {len(seminario_pptx_bytes) / 1024:.0f} KB"
                 )
 
     st.info(
