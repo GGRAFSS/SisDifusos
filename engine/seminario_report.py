@@ -506,6 +506,38 @@ def _callout(title: str, body: str, accent=MATCHA, background=CREMA) -> Table:
     return table
 
 
+def _interpretation_box(
+    title: str,
+    observations: list[str],
+    accent=MATCHA,
+    background=CREMA,
+) -> Table:
+    """Caja de interpretación que acompaña a cada figura del reporte.
+
+    Reutiliza :func:`_callout` para conservar el mismo estilo visual del
+    documento (fondo crema, borde latte y acento verde) y presenta las
+    observaciones como una lista con viñetas.
+
+    Args:
+        title: Encabezado en negrita de la caja, por ejemplo
+            ``"Interpretación de la Figura 3"``.
+        observations: Observaciones que explican la figura; cada una se
+            muestra con viñeta. Si la lista queda vacía se usa el texto
+            neutro ``"No disponible"``.
+        accent: Color del acento vertical de la caja (MATCHA por omisión).
+        background: Color de fondo de la caja (CREMA por omisión).
+
+    Returns:
+        Table: Caja con título, viñetas y el estilo de :func:`_callout`.
+    """
+    ideas = [str(idea).strip() for idea in observations or [] if str(idea).strip()]
+    if not ideas:
+        ideas = ["No disponible"]
+    cuerpo = "<br/>".join(f"• {idea}" for idea in ideas)
+    encabezado = f'{_glyph("◆")} {title}'.strip()
+    return _callout(encabezado, cuerpo, accent=accent, background=background)
+
+
 def _decision_box(title: str, body: str, priority: str) -> Table:
     """Crea una caja de decisión con fondo crema, borde latte y prioridad."""
     color_prioridad = {
@@ -1021,6 +1053,34 @@ def _create_surface_figure(resolution: int = 20) -> plt.Figure:
     ax.grid(True, color=fl.CAFE_GRID, alpha=0.3)
     fig.tight_layout()
     return fig
+
+
+def _extremos_superficie(resolution: int = 20) -> tuple[float, float]:
+    """Calcula la propina mínima y máxima de la malla de la superficie.
+
+    Args:
+        resolution: Número de puntos por eje. Debe coincidir con la malla de
+            :func:`_create_surface_figure` para que las cifras del texto
+            describan exactamente la figura publicada.
+
+    Returns:
+        tuple[float, float]: Propina mínima y máxima, en porcentaje. Ante un
+        error del motor devuelve ``(0.0, 0.0)`` para que el texto recurra a
+        un valor neutro.
+    """
+    try:
+        simulador = fl.build_mamdani()
+        puntos = np.linspace(0.0, 10.0, int(resolution))
+        valores = [
+            float(fl.evaluate_ticket(simulador, float(producto), float(servicio)))
+            for producto in puntos
+            for servicio in puntos
+        ]
+    except Exception:  # pragma: no cover - defensa ante datos atípicos
+        return 0.0, 0.0
+    if not valores:
+        return 0.0, 0.0
+    return min(valores), max(valores)
 
 
 def _create_tip_distribution(df) -> plt.Figure:
@@ -1891,8 +1951,74 @@ def _tabla_membresias() -> Table:
     )
 
 
-def _marco_conjuntos() -> list:
-    """Sección 5.1: conjuntos difusos, funciones de membresía y operaciones."""
+def _marco_conjuntos(metrics: dict | None = None) -> list:
+    """Sección 5.1: conjuntos difusos, funciones de membresía y operaciones.
+
+    Args:
+        metrics: Indicadores calculados desde el DataFrame recibido; se usan
+            para redactar las cajas de interpretación de las Figuras 1 y 2.
+    """
+    if metrics:
+        promedio_producto = _fmt(metrics["producto"], 2)
+        promedio_servicio = _fmt(metrics["servicio"], 2)
+        zona_producto = _etiqueta_dominante(
+            float(metrics["producto"]), fl.PRODUCTO_MFS
+        )
+        nivel_servicio = _etiqueta_dominante(
+            float(metrics["servicio"]), fl.SERVICIO_MFS
+        )
+        propina_media = float(metrics["mamdani"])
+        texto_propina = f"{propina_media:.2f}"
+        fin_baja = float(fl.PROPINA_MFS["Baja"][1][-1])
+        inicio_alta = float(fl.PROPINA_MFS["Alta"][1][0])
+        if propina_media <= fin_baja:
+            ubicacion_propina = (
+                f"dentro del soporte de «Baja», es decir, en {fin_baja:g} % o menos"
+            )
+        elif propina_media >= inicio_alta:
+            ubicacion_propina = (
+                f"dentro del soporte de «Alta», es decir, en {inicio_alta:g} % o más"
+            )
+        else:
+            ubicacion_propina = (
+                f"en la franja de {fin_baja:g} a {inicio_alta:g} %, que ninguna "
+                "de las dos etiquetas extremas cubre"
+            )
+        punto_traslape, grado_traslape = _traslape_maximo(
+            fl.PROPINA_MFS, "Baja", "Media", fl.get_universes()["propina"]
+        )
+    else:
+        promedio_producto = promedio_servicio = "No disponible"
+        zona_producto = nivel_servicio = "No disponible"
+        texto_propina = "No disponible"
+        ubicacion_propina = "No disponible"
+        punto_traslape, grado_traslape = "No disponible", 0.0
+
+    caja_membresias = _interpretation_box(
+        "Interpretación de la Figura 1",
+        [
+            "Los traslapes entre los conjuntos «Regular» y «Excelente» "
+            "permiten transiciones suaves y evitan saltos bruscos en la "
+            "salida del sistema.",
+            f"Con los datos actuales, la calidad promedio del producto es "
+            f"{promedio_producto}/10, ubicada principalmente en la zona "
+            f"«{zona_producto}».",
+            f"La calidad promedio del servicio es {promedio_servicio}/10, lo "
+            f"que indica una atención predominantemente «{nivel_servicio}».",
+        ],
+    )
+    caja_operaciones = _interpretation_box(
+        "Interpretación de la Figura 2",
+        [
+            f"Con una propina promedio de {texto_propina} por ciento, el lote "
+            f"se ubica {ubicacion_propina}.",
+            f"La intersección entre «Baja» y «Media» alcanza {grado_traslape:.2f} "
+            f"en {punto_traslape} por ciento, el punto donde el cliente duda "
+            "entre dos etiquetas contiguas.",
+            "El complemento invierte la escala y permite expresar el concepto "
+            "opuesto («propina no baja») sin definir conjuntos nuevos.",
+        ],
+    )
     figura_membresias = _figure_block(
         fl.plot_memberships(),
         _figure_caption(
@@ -1953,7 +2079,16 @@ def _marco_conjuntos() -> list:
         ),
         _tabla_membresias(),
         Spacer(1, 0.25 * cm),
+        _body(
+            "La Figura 1 muestra esas mismas funciones dibujadas sobre sus "
+            "universos: los hombros trapezoidales de los extremos y el "
+            "triángulo central se traslapan en las fronteras, de modo que "
+            "una calificación intermedia pertenece parcialmente a dos "
+            "etiquetas y la salida cambia de forma gradual."
+        ),
+        Spacer(1, 0.1 * cm),
         figura_membresias,
+        caja_membresias,
         _h2("5.2 Operaciones entre conjuntos difusos"),
         _body(
             f"Las operaciones se definen a partir de la {MU} de cada "
@@ -1965,7 +2100,16 @@ def _marco_conjuntos() -> list:
             "mediante el mínimo (conjunción difusa), y ese valor es la "
             "fuerza con la que la regla participa en la decisión final."
         ),
+        _body(
+            "La Figura 2 presenta las tres operaciones básicas aplicadas al "
+            f"universo de la propina: la unión ({UNION}) en el panel "
+            f"superior derecho, la intersección ({INTER}) en el inferior "
+            f"izquierdo y el complemento ({NOT}) en el inferior derecho, "
+            "junto con las membresías de los dos conjuntos de origen."
+        ),
+        Spacer(1, 0.1 * cm),
         figura_operaciones,
+        caja_operaciones,
         PageBreak(),
     ]
 
@@ -2006,6 +2150,27 @@ def _tabla_relacion(rule_index: int = 4) -> tuple[Table, str]:
 def _marco_relaciones() -> list:
     """Sección 5.3: relaciones difusas e implicación de Mamdani."""
     tabla_relacion, nombre_regla = _tabla_relacion(rule_index=4)
+    x_malla, y_malla, matriz_relacion, _nombre_relacion = (
+        fl.get_fuzzy_relation_matrix(rule_index=4, resolution=21)
+    )
+    indice_maximo = int(np.argmax(matriz_relacion))
+    grado_maximo = float(matriz_relacion.ravel()[indice_maximo])
+    producto_maximo = float(x_malla.ravel()[indice_maximo])
+    servicio_maximo = float(y_malla.ravel()[indice_maximo])
+    caja_relacion = _interpretation_box(
+        "Interpretación de la Figura 3",
+        [
+            f"El grado de pertenencia máximo es {grado_maximo:.2f} y aparece "
+            f"cerca de producto = {producto_maximo:.1f} y servicio = "
+            f"{servicio_maximo:.1f}, la zona compatible con la regla "
+            f"«{nombre_regla}».",
+            "Fuera de ese centro el grado decae de forma continua, sin "
+            "fronteras abruptas entre las zonas de pertenencia alta y baja.",
+            f"El mapa de calor resume {matriz_relacion.size} combinaciones de "
+            "una malla de 21 x 21 puntos evaluadas con la implicación de "
+            "Mamdani, de modo que el sombreado no depende de interpolación.",
+        ],
+    )
 
     return [
         _h2("5.3 Relaciones difusas"),
@@ -2036,6 +2201,14 @@ def _marco_relaciones() -> list:
         ),
         tabla_relacion,
         Spacer(1, 0.25 * cm),
+        _body(
+            "Como se observa en la Figura 3, la superficie de decisión de la "
+            "relación R(x, y) se lee como un mapa de calor bidimensional: el "
+            "eje horizontal corresponde a la calidad del producto y el "
+            "vertical a la del servicio, y el tono oscuro marca las "
+            "combinaciones que activan la regla con mayor fuerza."
+        ),
+        Spacer(1, 0.1 * cm),
         _figure_block(
             fl.plot_fuzzy_relation_heatmap(rule_index=4),
             _figure_caption(
@@ -2046,6 +2219,7 @@ def _marco_relaciones() -> list:
             width=CONTENT_WIDTH * 0.82,
             max_height=16.5 * cm,
         ),
+        caja_relacion,
         _h2("5.4 Razonamiento y defuzzificación"),
         _body(
             "El razonamiento difuso encadena cuatro etapas (Mamdani y "
@@ -2174,6 +2348,67 @@ def _grado_membresia(valor: float, tipo: str, parametros) -> float:
             (fin - valor) / (fin - hombro_der) if fin != hombro_der else 1.0
         )
     return float(max(0.0, min(subida, bajada, 1.0)))
+
+
+def _etiqueta_dominante(valor: float, mfs: dict) -> str:
+    """Devuelve la etiqueta lingüística con mayor membresía para un valor.
+
+    Args:
+        valor: Valor nítido que se evalúa sobre el universo de la variable.
+        mfs: Diccionario ``{etiqueta: (tipo, parámetros)}`` de la variable.
+
+    Returns:
+        str: Etiqueta dominante o ``"No disponible"`` si no hay definiciones.
+    """
+    mejor_etiqueta = "No disponible"
+    mejor_grado = -1.0
+    for etiqueta, (tipo, parametros) in mfs.items():
+        grado = _grado_membresia(float(valor), tipo, parametros)
+        if grado > mejor_grado:
+            mejor_etiqueta, mejor_grado = etiqueta, grado
+    return mejor_etiqueta
+
+
+def _traslape_maximo(
+    mfs: dict,
+    etiqueta_a: str,
+    etiqueta_b: str,
+    universo=None,
+) -> tuple[str, float]:
+    """Localiza el punto del universo donde dos conjuntos se traslapan más.
+
+    Args:
+        mfs: Diccionario ``{etiqueta: (tipo, parámetros)}`` de la variable.
+        etiqueta_a: Primera etiqueta de la pareja.
+        etiqueta_b: Segunda etiqueta de la pareja.
+        universo: Arreglo de valores donde se evalúa el traslape; si se omite
+            se usa el universo de la propina.
+
+    Returns:
+        tuple[str, float]: Punto del universo (ya formateado) y grado de la
+        intersección máxima; ``("No disponible", 0.0)`` si las etiquetas no
+        existen en ``mfs``.
+    """
+    if etiqueta_a not in mfs or etiqueta_b not in mfs:
+        return "No disponible", 0.0
+    valores = (
+        np.asarray(universo, dtype=float)
+        if universo is not None
+        else fl.get_universes()["propina"]
+    )
+    tipo_a, params_a = mfs[etiqueta_a]
+    tipo_b, params_b = mfs[etiqueta_b]
+    grados_a = np.array(
+        [_grado_membresia(float(valor), tipo_a, params_a) for valor in valores]
+    )
+    grados_b = np.array(
+        [_grado_membresia(float(valor), tipo_b, params_b) for valor in valores]
+    )
+    interseccion = np.minimum(grados_a, grados_b)
+    indice = int(np.argmax(interseccion))
+    return f"{valores[indice]:.1f}", float(interseccion[indice])
+
+
 def _fuerzas_activacion(producto: float, servicio: float) -> list[tuple]:
     """Evalúa las nueve reglas para un par de calidades.
 
@@ -2390,6 +2625,15 @@ def _metodologia(metrics: dict) -> list:
             "descarga directa; no se escriben archivos temporales ni se "
             "modifica la base de datos durante la composición del PDF."
         ),
+        _body(
+            "La Figura 4 presenta el esquema general del proyecto: el ticket "
+            "individual entra por la izquierda, atraviesa las cinco etapas "
+            "del razonamiento difuso y sale convertido en los documentos "
+            "automáticos de la derecha. Los recuadros inferiores muestran la "
+            "fuente de datos (Supabase con respaldo CSV) y los cuatro "
+            "documentos que produce el sistema."
+        ),
+        Spacer(1, 0.1 * cm),
         _figure_block(
             _create_flow_diagram(),
             _figure_caption(
@@ -2400,6 +2644,20 @@ def _metodologia(metrics: dict) -> list:
             ),
             width=CONTENT_WIDTH,
             max_height=11.5 * cm,
+        ),
+        _interpretation_box(
+            "Interpretación de la Figura 4",
+            [
+                "El diagrama refleja la arquitectura modular del sistema, con "
+                "siete bloques que se ejecutan en cadena: las cinco etapas "
+                "del razonamiento difuso, la fuente de datos y la generación "
+                "de documentos.",
+                "Cada bloque es independiente y auditable, lo que facilita el "
+                "mantenimiento y la escalabilidad del sistema.",
+                f"El flujo va desde la captura de datos (Supabase y respaldo "
+                f"CSV) —{metrics['n']:,} tickets en el lote vigente— hasta la "
+                "generación automática de reportes.",
+            ],
         ),
         _h2("6.2 Flujo de trabajo con los datos"),
         *_numbered(
@@ -2586,6 +2844,10 @@ def _seccion_mamdani(metrics: dict) -> list:
     escenarios = _escenarios_mamdani()
     minimo = escenarios[0]
     maximo = escenarios[-1]
+    propina_minima_malla, propina_maxima_malla = _extremos_superficie(20)
+    amplitud_malla = propina_maxima_malla - propina_minima_malla
+    banda_inferior = propina_minima_malla + 0.4 * amplitud_malla
+    banda_superior = propina_minima_malla + 0.6 * amplitud_malla
 
     return [
         _h1("7. Inferencia Mamdani y Max-Product"),
@@ -2653,6 +2915,14 @@ def _seccion_mamdani(metrics: dict) -> list:
             "pequeños cambios en la calificación producen cambios pequeños en "
             "la propina sugerida."
         ),
+        _body(
+            "En la Figura 5 se aprecia esa misma superficie en tres "
+            "dimensiones: la altura y el color de la malla suben del verde al "
+            "espresso conforme crece la propina, y la barra lateral permite "
+            "ubicar cualquier combinación de calidades dentro del rango de "
+            "salida del sistema."
+        ),
+        Spacer(1, 0.1 * cm),
         _figure_block(
             _create_surface_figure(resolution=20),
             _figure_caption(
@@ -2662,6 +2932,20 @@ def _seccion_mamdani(metrics: dict) -> list:
             ),
             width=CONTENT_WIDTH * 0.88,
             max_height=15.5 * cm,
+        ),
+        _interpretation_box(
+            "Interpretación de la Figura 5",
+            [
+                f"La propina máxima simulada en la malla es "
+                f"{propina_maxima_malla:.1f} % y la mínima es "
+                f"{propina_minima_malla:.1f} %.",
+                "La superficie es continua y monótona: a mayor calidad en "
+                "ambas entradas, mayor propina.",
+                f"La zona de transición (entre {banda_inferior:.1f} y "
+                f"{banda_superior:.1f} % de propina) corresponde a "
+                "combinaciones en las que una calidad es alta y la otra baja, "
+                "lo que refleja el comportamiento del cliente real.",
+            ],
         ),
         _callout(
             "Lectura de la superficie",
@@ -2999,6 +3283,59 @@ def _seccion_fcm(df: pd.DataFrame, metrics: dict) -> list:
     else:
         mejor_c, mejor_fpc = 3, fpc
 
+    n_clusters = (
+        int(resumen["Cluster_Asignado"].nunique())
+        if resumen is not None and not resumen.empty
+        else 3
+    )
+    if (
+        resumen is not None
+        and not resumen.empty
+        and "Promedio_Propina_Mamdani" in resumen
+    ):
+        fila_mayor = resumen.loc[resumen["Promedio_Propina_Mamdani"].idxmax()]
+        cluster_mayor = f"C{int(fila_mayor['Cluster_Asignado'])}"
+        propina_cluster_mayor = float(fila_mayor["Promedio_Propina_Mamdani"])
+    else:
+        cluster_mayor = "No disponible"
+        propina_cluster_mayor = 0.0
+
+    if (
+        resumen is not None
+        and not resumen.empty
+        and "Cantidad_Tickets" in resumen
+    ):
+        tamanos = resumen["Cantidad_Tickets"].astype(int)
+        texto_tamanos = (
+            f"Los {n_clusters} clústeres reparten los "
+            f"{int(tamanos.sum()):,} tickets del lote entre "
+            f"{int(tamanos.min()):,} y {int(tamanos.max()):,} registros cada uno."
+        )
+    else:
+        texto_tamanos = "No disponible"
+
+    caja_clusters = _interpretation_box(
+        "Interpretación de la Figura 6",
+        [
+            texto_tamanos,
+            f"El clúster {cluster_mayor} agrupa los tickets con mayor propina "
+            f"promedio ({propina_cluster_mayor:.1f} %).",
+            "Los centroides marcados con X representan el prototipo de cada "
+            "perfil de cliente.",
+        ],
+    )
+    caja_fpc = _interpretation_box(
+        "Interpretación de la Figura 7",
+        [
+            f"El FPC máximo ({mejor_fpc:.3f}) se alcanza con {mejor_c} "
+            "clústeres.",
+            "Elegir tres clústeres ofrece un balance entre granularidad e "
+            "interpretabilidad para las acciones de mejora.",
+            "Un FPC alto no garantiza grupos útiles por sí solo: también "
+            "conviene revisar los centroides de cada partición.",
+        ],
+    )
+
     if resumen is not None and not resumen.empty:
         indice_maximo = resumen["Promedio_Calidad_Producto"].idxmax()
         cluster_top = resumen.loc[indice_maximo]
@@ -3088,6 +3425,13 @@ def _seccion_fcm(df: pd.DataFrame, metrics: dict) -> list:
             "experiencia promedio y clientes en riesgo de abandono sin "
             "necesidad de imponer etiquetas rígidas."
         ),
+        _body(
+            "La Figura 6 ilustra los clústeres difusos encontrados en el plano "
+            "de las dos calidades: cada punto es un ticket, coloreado según el "
+            "grupo al que pertenece con mayor grado, y las cruces señalan los "
+            "centroides que resumen cada perfil de cliente."
+        ),
+        Spacer(1, 0.1 * cm),
         _figure_block(
             figura_clusters,
             _figure_caption(
@@ -3098,6 +3442,7 @@ def _seccion_fcm(df: pd.DataFrame, metrics: dict) -> list:
             width=CONTENT_WIDTH * 0.88,
             max_height=13.5 * cm,
         ),
+        caja_clusters,
         Spacer(1, 0.1 * cm),
         _body(
             "La Tabla 10 resume el perfil promedio de cada clúster "
@@ -3138,6 +3483,14 @@ def _seccion_fcm(df: pd.DataFrame, metrics: dict) -> list:
         ),
         _tabla_fpc(valores_fpc),
         Spacer(1, 0.25 * cm),
+        _body(
+            "En la Figura 7 se aprecia la curva del coeficiente de partición "
+            "difusa frente al número de clústeres, con el máximo marcado en "
+            "dorado: el FPC decrece a medida que se añaden grupos al modelo, "
+            "de modo que la curva permite ubicar el punto de saturación de la "
+            "partición."
+        ),
+        Spacer(1, 0.1 * cm),
         _figure_block(
             figura_fpc,
             _figure_caption(
@@ -3148,6 +3501,7 @@ def _seccion_fcm(df: pd.DataFrame, metrics: dict) -> list:
             width=CONTENT_WIDTH * 0.88,
             max_height=13.0 * cm,
         ),
+        caja_fpc,
         _callout(
             "Cómo leer el FPC",
             "El FPC premia las particiones nítidas, pero una partición "
@@ -3292,6 +3646,37 @@ def _tabla_muestra(df: pd.DataFrame) -> Table:
 
 def _resultados(df: pd.DataFrame, metrics: dict) -> list:
     """Sección 10: resultados del lote completo y muestra de tickets."""
+    correlacion_motores = _safe_corr(
+        df["Propina_Mamdani"], df["Propina_Sugeno"]
+    )
+    diferencia_sugeno = float(metrics["sugeno"]) - float(metrics["mamdani"])
+    if abs(diferencia_sugeno) < 0.05:
+        matiz_motores = (
+            "Ambos motores producen un promedio prácticamente idéntico: los "
+            "consecuentes lineales de Sugeno no alteran la política de propina"
+        )
+    elif diferencia_sugeno > 0:
+        matiz_motores = (
+            "Sugeno tiende a valores ligeramente más altos por sus "
+            "consecuentes lineales, mientras que Mamdani es más conservador"
+        )
+    else:
+        matiz_motores = (
+            "Sugeno tiende a valores ligeramente más bajos por sus "
+            "consecuentes lineales, mientras que Mamdani resulta más generoso"
+        )
+    caja_distribucion = _interpretation_box(
+        "Interpretación de la Figura 8",
+        [
+            f"Ambos motores generan distribuciones similares, con una "
+            f"correlación de {correlacion_motores:.3f}.",
+            f"Mamdani produce una propina promedio de "
+            f"{_fmt(metrics['mamdani'], 2)} %, mientras que Sugeno produce "
+            f"{_fmt(metrics['sugeno'], 2)} %.",
+            f"{matiz_motores}.",
+        ],
+    )
+
     return [
         _h1("10. Resultados"),
         _h2("10.1 Panorama del lote procesado"),
@@ -3326,6 +3711,14 @@ def _resultados(df: pd.DataFrame, metrics: dict) -> list:
             "por completo, señal de que ambos motores ordenan a los tickets de "
             "la misma manera."
         ),
+        _body(
+            "La Figura 8 compara las dos distribuciones superpuestas en "
+            "intervalos de un punto porcentual: las barras de Mamdani "
+            "(composición Max-Min) y las de Sugeno (consecuentes lineales) "
+            "comparten la mayor parte de su masa y solo difieren en los "
+            "extremos de la escala."
+        ),
+        Spacer(1, 0.1 * cm),
         _figure_block(
             _create_tip_distribution(df),
             _figure_caption(
@@ -3337,6 +3730,7 @@ def _resultados(df: pd.DataFrame, metrics: dict) -> list:
             width=CONTENT_WIDTH * 0.95,
             max_height=13.0 * cm,
         ),
+        caja_distribucion,
         _h2("10.3 Asociación entre variables"),
         _body(
             f"La correlación de Pearson entre la calidad del producto y la "
@@ -3630,7 +4024,7 @@ def _build_story(df: pd.DataFrame, metrics: dict) -> list:
     historia.extend(_introduccion(metrics))
     historia.extend(_objetivos(metrics))
     historia.extend(_justificacion(metrics))
-    historia.extend(_marco_conjuntos())
+    historia.extend(_marco_conjuntos(metrics))
     historia.extend(_marco_relaciones())
     historia.extend(_metodologia(metrics))
     historia.extend(_seccion_mamdani(metrics))
